@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Snake & Ladder Multiplayer</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #74ebd5, #9face6);
+      margin: 0;
+      padding: 0;
+    }
+    h1 {
+      margin: 20px 0;
+      color: #222;
+      text-shadow: 2px 2px #fff;
+    }
+    .game-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(10, 60px);
+      grid-template-rows: repeat(10, 60px);
+      gap: 2px;
+      background: #444;
+      padding: 5px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    .cell {
+      width: 60px;
+      height: 60px;
+      background: #f0f0f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 12px;
+      font-weight: bold;
+      color: #333;
+      position: relative;
+      border-radius: 6px;
+    }
+    .cell:nth-child(even) {
+      background: #c3f0c3;
+    }
+    .player {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      position: absolute;
+      bottom: 5px;
+      transition: all 0.4s ease-in-out;
+    }
+    .p1 {
+      background: radial-gradient(circle at 30% 30%, #ff5555, #cc0000);
+      left: 20%;
+    }
+    .p2 {
+      background: radial-gradient(circle at 30% 30%, #5555ff, #0000cc);
+      left: 65%;
+    }
+    .controls {
+      margin-top: 20px;
+    }
+    button {
+      background: #4a90e2;
+      color: white;
+      font-size: 18px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #357ABD;
+    }
+    #diceResult {
+      margin: 15px 0;
+      font-size: 20px;
+      font-weight: bold;
+      color: #222;
+    }
+    .dice {
+      width: 60px;
+      height: 60px;
+      margin: 10px auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 26px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      animation: rollDice 0.5s ease;
+    }
+    @keyframes rollDice {
+      0% { transform: rotate(0deg); }
+      25% { transform: rotate(90deg); }
+      50% { transform: rotate(180deg); }
+      75% { transform: rotate(270deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎲 Snake & Ladder 🐍🪜 (2 Players)</h1>
+  <div class="game-container">
+    <div class="board" id="board"></div>
+    <div class="controls">
+      <button onclick="rollDice()">Roll Dice</button>
+      <div id="diceResult">
+        <div class="dice" id="dice">-</div>
+      </div>
+      <p class="status" id="status">Player 1's Turn (🔴)</p>
+      <p id="p1Pos">Player 1 Position: 1</p>
+      <p id="p2Pos">Player 2 Position: 1</p>
+    </div>
+  </div>
+
+  <script>
+    const board = document.getElementById("board");
+    const dice = document.getElementById("dice");
+    const statusText = document.getElementById("status");
+    const p1PosText = document.getElementById("p1Pos");
+    const p2PosText = document.getElementById("p2Pos");
+
+    let positions = { p1: 1, p2: 1 };
+    let currentPlayer = "p1";
+
+    // Snakes and Ladders
+    const snakes = { 99: 54, 70: 55, 52: 42, 25: 2 };
+    const ladders = { 6: 25, 11: 40, 60: 85, 46: 90 };
+
+    // Create board
+    function createBoard() {
+      let isLeftToRight = true;
+      for (let row = 9; row >= 0; row--) {
+        for (let col = 0; col < 10; col++) {
+          let cellNum = row * 10 + (isLeftToRight ? col + 1 : 10 - col);
+          const cell = document.createElement("div");
+          cell.classList.add("cell");
+          cell.id = "cell-" + cellNum;
+          cell.innerText = cellNum;
+          board.appendChild(cell);
+        }
+        isLeftToRight = !isLeftToRight;
+      }
+    }
+    createBoard();
+
+    function rollDice() {
+      let roll = Math.floor(Math.random() * 6) + 1;
+      dice.textContent = roll;
+
+      let steps = 0;
+      let moveInterval = setInterval(() => {
+        if (steps < roll && positions[currentPlayer] < 100) {
+          positions[currentPlayer]++;
+          updateBoard();
+          steps++;
+        } else {
+          clearInterval(moveInterval);
+
+          // Snake check
+          if (snakes[positions[currentPlayer]]) {
+            setTimeout(() => {
+              alert("🐍 Oh no! Snake for " + (currentPlayer === "p1" ? "Player 1" : "Player 2"));
+              positions[currentPlayer] = snakes[positions[currentPlayer]];
+              updateBoard();
+            }, 400);
+          }
+          // Ladder check
+          if (ladders[positions[currentPlayer]]) {
+            setTimeout(() => {
+              alert("🪜 Ladder! " + (currentPlayer === "p1" ? "Player 1" : "Player 2") + " climbs up!");
+              positions[currentPlayer] = ladders[positions[currentPlayer]];
+              updateBoard();
+            }, 400);
+          }
+
+          // Win check
+          if (positions[currentPlayer] === 100) {
+            setTimeout(() => {
+              alert("🎉 " + (currentPlayer === "p1" ? "Player 1 (🔴)" : "Player 2 (🔵)") + " Wins!");
+              positions = { p1: 1, p2: 1 };
+              updateBoard();
+            }, 700);
+          } else {
+            // Switch turn
+            currentPlayer = currentPlayer === "p1" ? "p2" : "p1";
+            statusText.textContent = currentPlayer === "p1" ? "Player 1's Turn (🔴)" : "Player 2's Turn (🔵)";
+          }
+        }
+      }, 500);
+    }
+
+    function updateBoard() {
+      document.querySelectorAll(".player").forEach(el => el.remove());
+
+      // Player 1
+      const p1Div = document.createElement("div");
+      p1Div.classList.add("player", "p1");
+      document.getElementById("cell-" + positions.p1).appendChild(p1Div);
+
+      // Player 2
+      const p2Div = document.createElement("div");
+      p2Div.classList.add("player", "p2");
+      document.getElementById("cell-" + positions.p2).appendChild(p2Div);
+
+      p1PosText.textContent = "Player 1 Position: " + positions.p1;
+      p2PosText.textContent = "Player 2 Position: " + positions.p2;
+    }
+
+    updateBoard();
+  </script>
+</body>
+</html>
